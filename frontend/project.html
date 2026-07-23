@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <title>Projeto</title>
+</head>
+<body>
+  <div data-header></div>
+
+  <main>
+    <section class="page-card">
+      <div class="page-header project-header">
+        <div>
+          <a href="/projects" class="btn btn-secondary btn-small" style="margin-bottom:10px;display:inline-flex">← Central de Projetos</a>
+          <h1 id="project-title">Projeto</h1>
+          <p id="project-meta"></p>
+        </div>
+        <div class="project-status">
+          <span class="badge" id="project-progress">0%</span>
+          <div class="progress-bar">
+            <div class="progress-bar__fill" id="project-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="project-central">
+        <div class="project-central__left">
+          <div class="table-responsive">
+            <table class="data-table" id="tasks-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nome</th>
+                  <th>Status</th>
+                  <th>Conclusão</th>
+                  <th>Responsável</th>
+                  <th>Início previsto</th>
+                  <th>Término previsto</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="project-central__right">
+          <div class="project-actions">
+            <button id="open-new-task" class="btn btn-primary">Nova Tarefa</button>
+            <button id="open-risco" class="btn btn-secondary">Adicionar Risco</button>
+            <button id="open-pendencia" class="btn btn-secondary">Adicionar Pendência</button>
+            <button id="open-licao" class="btn btn-secondary">Adicionar Lição</button>
+            <button id="open-solicitacao" class="btn btn-secondary">Solicitação de Mudança</button>
+          </div>
+
+          <!-- modal nova tarefa -->
+          <div id="modal-new-task" class="modal" style="display:none;">
+            <div class="modal-content">
+              <h3 id="task-modal-title">Nova Tarefa</h3>
+              <form id="task-form" class="form-grid">
+                <input id="projetoId" type="hidden" />
+                <input id="taskId" type="hidden" />
+                <label for="nomeTarefa">Nome da tarefa</label>
+                <input id="nomeTarefa" type="text" required />
+
+                <label for="inicioLinhaBaseTarefa">Início linha base</label>
+                <input id="inicioLinhaBaseTarefa" type="date" />
+
+                <label for="fimLinhaBaseTarefa">Fim linha base</label>
+                <input id="fimLinhaBaseTarefa" type="date" />
+
+                <label for="inicioPrevistoTarefa">Início previsto</label>
+                <input id="inicioPrevistoTarefa" type="date" />
+
+                <label for="terminoPrevistoTarefa">Término previsto</label>
+                <input id="terminoPrevistoTarefa" type="date" />
+
+                <label for="inicioRealTarefa">Início real</label>
+                <input id="inicioRealTarefa" type="date" />
+
+                <label for="terminoRealTarefa">Término real</label>
+                <input id="terminoRealTarefa" type="date" />
+
+                <label for="percentualConclusaoTarefa">Percentual</label>
+                <input id="percentualConclusaoTarefa" type="number" min="0" max="100" value="0" />
+
+                <label for="statusTarefa">Status</label>
+                <select id="statusTarefa">
+                  <option value="A Fazer">A Fazer</option>
+                  <option value="Fazendo">Fazendo</option>
+                  <option value="Concluído">Concluído</option>
+                </select>
+
+                <label for="responsavelTarefa">Responsável</label>
+                <select id="responsavelTarefa">
+                  <option value="">Sem responsável</option>
+                </select>
+
+                <button type="submit" class="btn btn-primary" id="task-submit-btn">Adicionar Tarefa</button>
+                <button type="button" class="btn btn-secondary" id="close-new-task">Cancelar</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- modais para notas -->
+          <div id="modal-note" class="modal" style="display:none;">
+            <div class="modal-content">
+              <h3 id="modal-note-title">Nova Nota</h3>
+              <form id="note-form" class="form-grid">
+                <input id="note-projetoId" type="hidden" />
+                <input id="note-id" type="hidden" />
+                <label for="note-titulo">Título</label>
+                <input id="note-titulo" type="text" required />
+                <label for="note-descricao">Descrição</label>
+                <textarea id="note-descricao" rows="4"></textarea>
+                <button type="submit" class="btn btn-primary">Salvar</button>
+                <button type="button" class="btn btn-secondary" id="close-note">Cancelar</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="kanban-board" id="kanban-board">
+            <div class="kanban-column" data-status="A Fazer">
+              <h3>A Fazer</h3>
+              <div class="kanban-list" id="todo-list"></div>
+            </div>
+            <div class="kanban-column" data-status="Fazendo">
+              <h3>Fazendo</h3>
+              <div class="kanban-list" id="doing-list"></div>
+            </div>
+            <div class="kanban-column" data-status="Concluído">
+              <h3>Concluído</h3>
+              <div class="kanban-list" id="done-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção de Notas -->
+      <div class="notes-section">
+        <div class="notes-tabs-header">
+          <button class="notes-tab active" data-tab="riscos">Riscos</button>
+          <button class="notes-tab" data-tab="pendencias">Pendências</button>
+          <button class="notes-tab" data-tab="licoes">Lições Aprendidas</button>
+          <button class="notes-tab" data-tab="solicitacoes">Solicitações de Mudança</button>
+        </div>
+        <div class="notes-panel" id="notes-panel-riscos">
+          <div class="table-responsive">
+            <table class="data-table" id="riscos-table">
+              <thead><tr><th>Título</th><th>Descrição</th><th>Data</th><th>Ações</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="notes-panel" id="notes-panel-pendencias" style="display:none">
+          <div class="table-responsive">
+            <table class="data-table" id="pendencias-table">
+              <thead><tr><th>Título</th><th>Descrição</th><th>Data</th><th>Ações</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="notes-panel" id="notes-panel-licoes" style="display:none">
+          <div class="table-responsive">
+            <table class="data-table" id="licoes-table">
+              <thead><tr><th>Título</th><th>Descrição</th><th>Data</th><th>Ações</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="notes-panel" id="notes-panel-solicitacoes" style="display:none">
+          <div class="table-responsive">
+            <table class="data-table" id="solicitacoes-table">
+              <thead><tr><th>Título</th><th>Descrição</th><th>Data</th><th>Ações</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção de Anexos -->
+      <div class="notes-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+          <h2 style="margin:0;font-size:1.1rem">Anexos</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input type="file" id="file-upload" style="font-size:0.9rem" />
+            <button class="btn btn-primary btn-small" id="upload-btn">Enviar</button>
+          </div>
+        </div>
+        <div id="attachments-list"><p style="color:#6b7280">Nenhum arquivo anexado.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div data-footer></div>
+  <script src="/static/components.js"></script>
+</body>
+</html>

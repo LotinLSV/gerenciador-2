@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <title>Central de Projetos</title>
+</head>
+<body>
+  <div data-header></div>
+
+  <main>
+    <section class="page-card">
+      <div class="page-header">
+        <div>
+          <h1>Central de Projetos</h1>
+          <p>Crie, visualize e gerencie seus projetos.</p>
+        </div>
+      </div>
+
+      <div class="project-panel">
+        <div class="project-panel__box">
+          <div class="project-actions">
+            <button id="open-new-project" class="btn btn-primary">Novo Projeto</button>
+          </div>
+
+          <!-- modal novo projeto -->
+          <div id="modal-new-project" class="modal" style="display:none;">
+            <div class="modal-content">
+              <h3>Novo Projeto</h3>
+              <form id="project-form" class="form-grid">
+                <label for="empresa">Empresa</label>
+                <input id="empresa" name="empresa" type="text" required />
+
+                <label for="nomeProjeto">Nome do Projeto</label>
+                <input id="nomeProjeto" name="nomeProjeto" type="text" required />
+
+                <label for="inicioLinhaBase">Início linha base</label>
+                <input id="inicioLinhaBase" name="inicioLinhaBase" type="date" />
+
+                <label for="fimLinhaBase">Fim linha base</label>
+                <input id="fimLinhaBase" name="fimLinhaBase" type="date" />
+
+                <label for="inicioPrevisto">Início previsto</label>
+                <input id="inicioPrevisto" name="inicioPrevisto" type="date" />
+
+                <label for="terminoPrevisto">Término previsto</label>
+                <input id="terminoPrevisto" name="terminoPrevisto" type="date" />
+
+                <label for="responsavelCodigo">Responsável (código)</label>
+                <input id="responsavelCodigo" name="responsavelCodigo" type="text" list="responsavel-list" required />
+                <datalist id="responsavel-list"></datalist>
+
+                <label for="percentualConclusao">Percentual inicial</label>
+                <input id="percentualConclusao" name="percentualConclusao" type="number" min="0" max="100" value="0" />
+
+                <button type="submit" class="btn btn-primary">Criar Projeto</button>
+                <button type="button" class="btn btn-secondary" id="close-new-project">Cancelar</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="project-panel__box">
+          <h2>Projetos</h2>
+          <div class="table-responsive">
+            <table class="data-table" id="projects-table">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Empresa</th>
+                  <th>Responsável</th>
+                  <th>Conclusão</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-footer></div>
+  <script src="/static/components.js"></script>
+</body>
+</html>

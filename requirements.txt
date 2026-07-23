@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+email-validator
+itsdangerous
+python-multipart
+reportlab

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório de Projetos</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+</head>
+<body>
+    <div data-header></div>
+    
+    <main class="container">
+        <div class="reports-container">
+            <h1>📊 Relatório de Projetos</h1>
+            
+            <div class="report-actions">
+                <button id="btn-export-pdf" class="btn btn-primary">📄 Baixar PDF</button>
+                <a href="/projects" class="btn btn-secondary">← Voltar</a>
+            </div>
+            
+            <!-- Dashboard Summary Cards -->
+            <div class="dashboard-summary">
+                <div class="summary-card">
+                    <h3>📁 Total de Projetos</h3>
+                    <p id="total-projects" class="summary-value">0</p>
+                </div>
+                <div class="summary-card">
+                    <h3>📋 Total de Tarefas</h3>
+                    <p id="total-tasks" class="summary-value">0</p>
+                </div>
+                <div class="summary-card">
+                    <h3>✅ Tarefas Concluídas</h3>
+                    <p id="completed-tasks" class="summary-value">0</p>
+                </div>
+                <div class="summary-card">
+                    <h3>📈 Conclusão Média</h3>
+                    <p id="avg-completion" class="summary-value">0%</p>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="charts-section">
+                <h2>📊 Visualizações Analíticas</h2>
+                <div class="charts-grid">
+                    <!-- Tasks Status Chart -->
+                    <div class="chart-container">
+                        <h4>Status das Tarefas</h4>
+                        <canvas id="tasksStatusChart"></canvas>
+                    </div>
+                    
+                    <!-- Projects Completion Chart -->
+                    <div class="chart-container">
+                        <h4>Conclusão por Projeto</h4>
+                        <canvas id="projectsCompletionChart"></canvas>
+                    </div>
+                    
+                    <!-- Tasks Distribution Chart -->
+                    <div class="chart-container">
+                        <h4>Distribuição de Tarefas</h4>
+                        <canvas id="tasksDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Projects Details Table -->
+            <div class="projects-report-section">
+                <h2>📋 Detalhes dos Projetos</h2>
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Projeto</th>
+                            <th>Conclusão</th>
+                            <th>Total de Tarefas</th>
+                            <th>Concluídas</th>
+                            <th>Em Progresso</th>
+                            <th>Pendentes</th>
+                            <th>Data Início</th>
+                            <th>Data Fim</th>
+                        </tr>
+                    </thead>
+                    <tbody id="projects-tbody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    
+    <div data-footer></div>
+    
+    <script src="/static/components.js"></script>
+    <script>
+        let dashboardData = null;
+        let charts = {};
+
+        // Load dashboard data when page is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDashboard();
+            setupEventListeners();
+        });
+        
+        function setupEventListeners() {
+            const btnExport = document.getElementById('btn-export-pdf');
+            if (btnExport) {
+                btnExport.addEventListener('click', async () => {
+                    try {
+                        const response = await fetch('/api/reports/export-pdf', {
+                            credentials: 'include'
+                        });
+                        
+                        if (!response.ok) {
+                            console.error('Failed to export PDF:', response.status);
+                            alert('Erro ao exportar PDF');
+                            return;
+                        }
+                        
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'relatorio_projetos.pdf';
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        a.remove();
+                    } catch (error) {
+                        console.error('Error exporting PDF:', error);
+                        alert('Erro ao exportar PDF');
+                    }
+                });
+            }
+        }
+        
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/api/reports/dashboard', {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) {
+                    console.error('Failed to load dashboard:', response.status);
+                    return;
+                }
+                
+                dashboardData = await response.json();
+                console.log('Dashboard data loaded:', dashboardData);
+                
+                // Update summary cards
+                document.getElementById('total-projects').textContent = dashboardData.total_projects;
+                document.getElementById('total-tasks').textContent = dashboardData.total_tasks;
+                document.getElementById('completed-tasks').textContent = dashboardData.tasks_completed;
+                document.getElementById('avg-completion').textContent = dashboardData.average_completion + '%';
+                
+                // Populate table
+                populateProjectsTable();
+                
+                // Create charts
+                createCharts();
+                
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                alert('Erro ao carregar relatório');
+            }
+        }
+
+        function populateProjectsTable() {
+            const tbody = document.getElementById('projects-tbody');
+            tbody.innerHTML = '';
+            
+            if (dashboardData.projects.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding: 30px;">Nenhum projeto encontrado</td></tr>';
+                return;
+            }
+            
+            dashboardData.projects.forEach(project => {
+                const row = document.createElement('tr');
+                const dataInicio = project.data_inicio ? new Date(project.data_inicio).toLocaleDateString('pt-BR') : '-';
+                const dataFim = project.data_fim ? new Date(project.data_fim).toLocaleDateString('pt-BR') : '-';
+                
+                row.innerHTML = `
+                    <td>${project.nome_projeto}</td>
+                    <td class="text-center">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${project.percentual_conclusao}%">${project.percentual_conclusao}%</div>
+                        </div>
+                    </td>
+                    <td class="text-center">${project.total_tarefas}</td>
+                    <td class="text-center">
+                        <span class="badge badge-success">${project.tarefas_concluidas}</span>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge badge-warning">${project.tarefas_em_progresso}</span>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge badge-danger">${project.tarefas_pendentes}</span>
+                    </td>
+                    <td>${dataInicio}</td>
+                    <td>${dataFim}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function createCharts() {
+            // Ensure dashboardData exists
+            if (!dashboardData || !dashboardData.projects) {
+                console.error('Dashboard data not loaded');
+                return;
+            }
+            
+            console.log('Creating charts...');
+            
+            // Give browser time to render canvas elements
+            setTimeout(() => {
+                try {
+                    createTasksStatusChart();
+                    createProjectsCompletionChart();
+                    createTasksDistributionChart();
+                    console.log('All charts created successfully');
+                } catch (err) {
+                    console.error('Error creating charts:', err);
+                }
+            }, 100);
+        }
+
+        function createTasksStatusChart() {
+            const canvasEl = document.getElementById('tasksStatusChart');
+            if (!canvasEl) {
+                console.error('tasksStatusChart canvas not found');
+                return;
+            }
+            
+            const ctx = canvasEl.getContext('2d');
+            
+            if (charts.tasksStatus) {
+                charts.tasksStatus.destroy();
+            }
+
+            const data = {
+                labels: ['✅ Concluídas', '⏳ Em Progresso', '⏹️ Pendentes'],
+                datasets: [{
+                    data: [
+                        dashboardData.tasks_completed,
+                        dashboardData.tasks_in_progress,
+                        dashboardData.tasks_pending
+                    ],
+                    backgroundColor: [
+                        'rgba(84, 250, 176, 0.8)',
+                        'rgba(250, 112, 154, 0.8)',
+                        'rgba(255, 107, 107, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(84, 250, 176, 1)',
+                        'rgba(250, 112, 154, 1)',
+                        'rgba(255, 107, 107, 1)'
+                    ],
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            };
+
+            try {
+                charts.tasksStatus = new Chart(ctx, {
+                    type: 'pie',
+                    data: data,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    font: { size: 12, weight: 600 },
+                                    usePointStyle: true
+                                }
+                            }
+                        }
+                    }
+                });
+                console.log('Task status chart created');
+            } catch (err) {
+                console.error('Error creating status chart:', err);
+            }
+        }
+
+        function createProjectsCompletionChart() {
+            const canvasEl = document.getElementById('projectsCompletionChart');
+            if (!canvasEl) {
+                console.error('projectsCompletionChart canvas not found');
+                return;
+            }
+            
+            const ctx = canvasEl.getContext('2d');
+            
+            if (charts.projectsCompletion) {
+                charts.projectsCompletion.destroy();
+            }
+
+            const labels = dashboardData.projects.map(p => p.nome_projeto);
+            const completionData = dashboardData.projects.map(p => p.percentual_conclusao);
+
+            const data = {
+                labels: labels.length > 0 ? labels : ['Sem dados'],
+                datasets: [{
+                    label: 'Conclusão (%)',
+                    data: completionData.length > 0 ? completionData : [0],
+                    backgroundColor: [
+                        'rgba(102, 126, 234, 0.8)',
+                        'rgba(240, 147, 251, 0.8)',
+                        'rgba(79, 172, 254, 0.8)',
+                        'rgba(67, 233, 123, 0.8)',
+                        'rgba(255, 154, 158, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(102, 126, 234, 1)',
+                        'rgba(240, 147, 251, 1)',
+                        'rgba(79, 172, 254, 1)',
+                        'rgba(67, 233, 123, 1)',
+                        'rgba(255, 154, 158, 1)'
+                    ],
+                    borderWidth: 2,
+                    borderRadius: 6
+                }]
+            };
+
+            try {
+                charts.projectsCompletion = new Chart(ctx, {
+                    type: 'bar',
+                    data: data,
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            x: {
+                                max: 100,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                }
+                            }
+                        }
+                    }
+                });
+                console.log('Projects completion chart created');
+            } catch (err) {
+                console.error('Error creating completion chart:', err);
+            }
+        }
+
+        function createTasksDistributionChart() {
+            const canvasEl = document.getElementById('tasksDistributionChart');
+            if (!canvasEl) {
+                console.error('tasksDistributionChart canvas not found');
+                return;
+            }
+            
+            const ctx = canvasEl.getContext('2d');
+            
+            if (charts.tasksDistribution) {
+                charts.tasksDistribution.destroy();
+            }
+
+            const data = {
+                labels: ['✅ Concluídas', '⏳ Em Progresso', '⏹️ Pendentes'],
+                datasets: [{
+                    data: [
+                        dashboardData.tasks_completed,
+                        dashboardData.tasks_in_progress,
+                        dashboardData.tasks_pending
+                    ],
+                    backgroundColor: [
+                        'rgba(84, 250, 176, 0.7)',
+                        'rgba(250, 112, 154, 0.7)',
+                        'rgba(255, 107, 107, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(84, 250, 176, 1)',
+                        'rgba(250, 112, 154, 1)',
+                        'rgba(255, 107, 107, 1)'
+                    ],
+                    borderWidth: 2
+                }]
+            };
+
+            try {
+                charts.tasksDistribution = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: data,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: {
+                                    padding: 20,
+                                    font: { size: 12, weight: 600 },
+                                    usePointStyle: true
+                                }
+                            }
+                        }
+                    }
+                });
+                console.log('Tasks distribution chart created');
+            } catch (err) {
+                console.error('Error creating distribution chart:', err);
+            }
+        }
+    </script>
+</body>
+</html>
